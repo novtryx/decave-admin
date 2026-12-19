@@ -142,8 +142,10 @@ export default function EditTicket({ step, setStep }: StepProps) {
       // Price validation
       if (!ticket.price || ticket.price.trim() === "") {
         ticketErrors.price = "Price is required";
-      } else if (Number(ticket.price) <= 0) {
-        ticketErrors.price = "Price must be greater than 0";
+      } else if (Number(ticket.price) < 0) {
+        // 0 is allowed: a ₦0 ticket is a FREE ticket (see the
+        // "Free ticket" checkbox next to the price field).
+        ticketErrors.price = "Price cannot be negative";
       } else if (isNaN(Number(ticket.price))) {
         ticketErrors.price = "Price must be a valid number";
       }
@@ -551,7 +553,7 @@ const handleSaveTicket = async () => {
                         min="0"
                         step="0.01"
                         value={ticket.price}
-                        disabled={!!ticket._id}
+                        disabled={!!ticket._id || (ticket.price !== "" && Number(ticket.price) === 0)}
                         onChange={(e) => {
                           updateTicket(ticket.id, "price", e.target.value);
                           setErrors((prev) => {
@@ -581,6 +583,31 @@ const handleSaveTicket = async () => {
                           </p>
                         )
                       )}
+                      {/* Free ticket: sets the price to 0. Buyers of a free
+                          ticket skip the payment page and get their ticket
+                          by email straight away. */}
+                      <label className={`flex items-center gap-2 mt-2 text-xs select-none ${ticket._id ? "text-gray-600 cursor-not-allowed" : "text-gray-400 cursor-pointer"}`}>
+                        <input
+                          type="checkbox"
+                          className="accent-[#CCA33A]"
+                          checked={ticket.price !== "" && Number(ticket.price) === 0}
+                          disabled={isSubmitting || !!ticket._id}
+                          onChange={(e) => {
+                            updateTicket(ticket.id, "price", e.target.checked ? "0" : "");
+                            setErrors((prev) => {
+                              const newTickets = { ...prev.tickets };
+                              if (newTickets[ticketIndex]) {
+                                delete newTickets[ticketIndex].price;
+                                if (Object.keys(newTickets[ticketIndex]).length === 0) {
+                                  delete newTickets[ticketIndex];
+                                }
+                              }
+                              return { ...prev, tickets: newTickets };
+                            });
+                          }}
+                        />
+                        Free ticket (no payment, ticket is emailed instantly)
+                      </label>
                     </div>
                     <div>
                       <label className="block text-sm mb-2">
@@ -822,7 +849,9 @@ const handleSaveTicket = async () => {
                       )}
                     </div>
                     <p className="text-2xl font-bold text-[#CCA33A] mb-1">
-                      ₦{Number(ticket.price || 0).toLocaleString()}
+                      {ticket.price !== "" && Number(ticket.price) === 0
+                        ? "FREE"
+                        : `₦${Number(ticket.price || 0).toLocaleString()}`}
                     </p>
                     <p className="text-xs text-gray-500">
                       Quantity: {ticket.quantity || 0}

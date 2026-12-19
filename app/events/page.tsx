@@ -23,6 +23,21 @@ const initialPagination: EventsPagination = {
   hasPrev: false,
 };
 
+// Public website, used by the eye icon to open an event's public page.
+// Set NEXT_PUBLIC_WEBSITE_URL in .env to override (e.g. for localhost).
+const PUBLIC_SITE_URL = (
+  process.env.NEXT_PUBLIC_WEBSITE_URL || "https://decavemgt.com"
+).replace(/\/+$/, "");
+
+// Must match createSlug() in the public website (utils/slugify.ts),
+// otherwise the public event page won't find the event.
+const toPublicSlug = (title: string) =>
+  title
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+
 const sortOptions = [
   { label: "All", value: "all" },
   { label: "Newest", value: "new" },
@@ -220,7 +235,13 @@ function EventsContent() {
           <EventTable
             events={filteredEvents}
             revenueByEventId={revenueByEventId}
-            onView={(event) => router.push(`/events/edit-event?id=${event._id}`)}
+            onView={(event) =>
+              window.open(
+                `${PUBLIC_SITE_URL}/events/${toPublicSlug(event.eventDetails.eventTitle)}`,
+                "_blank",
+                "noopener,noreferrer"
+              )
+            }
             onEdit={(event) => router.push(`/events/edit-event?id=${event._id}`)}
             onAnalytics={(event) => router.push(`/events/event-analytics?id=${event._id}`)}
             onDelete={(event) => setEventToDelete(event)}

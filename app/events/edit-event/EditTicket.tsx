@@ -65,7 +65,35 @@ export default function EditTicket({ step, setStep }: StepProps) {
 
   /** Initialize form with event data if available */
   useEffect(() => {
-    if (event?.tickets && event.tickets.length > 0 && !isInitialized && eventId) {
+    // Wait until the event for THIS page has loaded. The ticket store is
+    // shared across pages, so without this check the tickets of the last
+    // event you opened stayed on screen (with that event's ticket ids)
+    // whenever this event had no tickets yet, and saving them failed.
+    if (!eventId || isInitialized || !event || event._id !== eventId) return;
+
+    if (!event.tickets || event.tickets.length === 0) {
+      // No tickets yet: start with one empty new tier instead of
+      // leftovers from another event.
+      initializeTickets([
+        {
+          id: Date.now(),
+          ticketName: "",
+          price: "",
+          quantity: "",
+          saleStartDate: "",
+          saleEndDate: "",
+          tierCategory: "standard",
+          benefits: [{ id: Date.now(), text: "" }],
+          isExpanded: true,
+          status: "Inactive" as const,
+          soldCount: 0,
+        },
+      ]);
+      setIsInitialized(true);
+      return;
+    }
+
+    {
       console.log("Initializing Tickets with:", event.tickets);
       
       const initialTickets = event.tickets.map((ticket, index) => ({
@@ -102,7 +130,14 @@ export default function EditTicket({ step, setStep }: StepProps) {
   /** Initialize cocktail menu with event data if available */
   const [isCocktailsInitialized, setIsCocktailsInitialized] = useState(false);
   useEffect(() => {
-    if (event?.cocktails && event.cocktails.length > 0 && !isCocktailsInitialized && eventId) {
+    if (!eventId || isCocktailsInitialized || !event || event._id !== eventId) return;
+    if (!event.cocktails || event.cocktails.length === 0) {
+      // Same as tickets: clear cocktails left over from another event.
+      initializeCocktails([]);
+      setIsCocktailsInitialized(true);
+      return;
+    }
+    {
       const initialCocktails = event.cocktails.map((cocktail, index) => ({
         id: Date.now() + index,
         _id: cocktail._id,
